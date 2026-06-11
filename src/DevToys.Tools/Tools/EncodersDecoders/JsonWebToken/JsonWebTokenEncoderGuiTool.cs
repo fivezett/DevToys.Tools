@@ -167,7 +167,8 @@ internal sealed partial class JsonWebTokenEncoderGuiTool
                                         Item(JsonWebTokenAlgorithm.PS512),
                                         Item(JsonWebTokenAlgorithm.ES256),
                                         Item(JsonWebTokenAlgorithm.ES384),
-                                        Item(JsonWebTokenAlgorithm.ES512)
+                                        Item(JsonWebTokenAlgorithm.ES512),
+                                        Item(JsonWebTokenAlgorithm.None)
                                     ),
                                 SettingGroup("jwt-encode-token-issuer-setting-group")
                                     .Icon("FluentSystemIcons", '\ue30a')
@@ -628,7 +629,14 @@ internal sealed partial class JsonWebTokenEncoderGuiTool
 
     private void ConfigureTokenAlgorithmUI(JsonWebTokenAlgorithm tokenAlgorithm)
     {
-        if (tokenAlgorithm is JsonWebTokenAlgorithm.HS256 ||
+        if (tokenAlgorithm is JsonWebTokenAlgorithm.None)
+        {
+            // Unsigned tokens need neither a signature nor a private key.
+            _isSignatureBase64FormatSetting.Hide();
+            _signatureInput.Hide();
+            _privateKeyInput.Hide();
+        }
+        else if (tokenAlgorithm is JsonWebTokenAlgorithm.HS256 ||
             tokenAlgorithm is JsonWebTokenAlgorithm.HS384 ||
             tokenAlgorithm is JsonWebTokenAlgorithm.HS512)
         {
@@ -643,10 +651,12 @@ internal sealed partial class JsonWebTokenEncoderGuiTool
             _privateKeyInput.Show();
         }
 
+        // The unsigned algorithm is represented as the lowercase "none" in the JWT header.
+        string algorithmHeaderValue = tokenAlgorithm is JsonWebTokenAlgorithm.None ? "none" : tokenAlgorithm.ToString();
         string headerContent =
         $$"""
         {
-          "alg": "{{tokenAlgorithm}}",
+          "alg": "{{algorithmHeaderValue}}",
           "typ": "JWT"
         }
         """;

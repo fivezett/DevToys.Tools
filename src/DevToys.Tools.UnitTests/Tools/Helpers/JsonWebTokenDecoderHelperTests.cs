@@ -249,6 +249,65 @@ public class JsonWebTokenDecoderHelperTests
         tokenResult.Payload.Should().Be(formattedPayload.Data);
     }
 
+    // Unsigned token: header {"alg":"none","typ":"JWT"}, payload {"sub":"1234567890","name":"John Doe","iat":1516239022}.
+    private const string UnsignedToken =
+        "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.";
+
+    [Fact(DisplayName = "Get Token Algorithm for an unsigned (none) token should return None")]
+    public void GetTokenAlgorithmForUnsignedTokenShouldReturnNone()
+    {
+        ResultInfo<JsonWebTokenAlgorithm?> result = JsonWebTokenDecoderHelper.GetTokenAlgorithm(UnsignedToken, _logger);
+
+        result.HasSucceeded.Should().BeTrue();
+        result.Data.Should().Be(JsonWebTokenAlgorithm.None);
+    }
+
+    [Fact(DisplayName = "Decode unsigned (none) token without validation should return decoded token")]
+    public async Task DecodeNoneTokenWithoutValidationShouldReturnDecodedToken()
+    {
+        var decodeParameters = new DecoderParameters();
+        var tokenParameters = new TokenParameters
+        {
+            Token = UnsignedToken,
+            TokenAlgorithm = JsonWebTokenAlgorithm.None
+        };
+
+        ResultInfo<JsonWebTokenResult, ResultInfoSeverity> result = await JsonWebTokenDecoderHelper.DecodeTokenAsync(
+            decodeParameters,
+            tokenParameters,
+            _logger,
+            CancellationToken.None);
+
+        result.Severity.Should().Be(ResultInfoSeverity.Success);
+        result.Data.Should().NotBeNull();
+        result.Data.Header.Should().NotBeNull();
+        result.Data.Payload.Should().NotBeNull();
+    }
+
+    [Fact(DisplayName = "Decode unsigned (none) token with signing key validation should warn instead of error")]
+    public async Task DecodeNoneTokenWithSigningKeyValidationShouldWarn()
+    {
+        var decodeParameters = new DecoderParameters()
+        {
+            ValidateSignature = true,
+            ValidateIssuersSigningKey = true
+        };
+        var tokenParameters = new TokenParameters
+        {
+            Token = UnsignedToken,
+            TokenAlgorithm = JsonWebTokenAlgorithm.None
+        };
+
+        ResultInfo<JsonWebTokenResult, ResultInfoSeverity> result = await JsonWebTokenDecoderHelper.DecodeTokenAsync(
+            decodeParameters,
+            tokenParameters,
+            _logger,
+            CancellationToken.None);
+
+        result.Severity.Should().Be(ResultInfoSeverity.Warning);
+        result.Data.Should().NotBeNull();
+    }
+
     private Task<ResultInfo<string>> GetFormattedDataAsync(string rawData) => JsonHelper.FormatAsync(
         rawData,
         Indentation.TwoSpaces,

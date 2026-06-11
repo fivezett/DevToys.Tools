@@ -473,7 +473,11 @@ internal sealed class JsonWebTokenDecoderGuiTool
         }
 
         tokenParameters.TokenAlgorithm = _currentAlgorithm;
-        if (_currentAlgorithm is JsonWebTokenAlgorithm.HS256 ||
+        if (_currentAlgorithm is JsonWebTokenAlgorithm.None)
+        {
+            // Unsigned tokens carry neither a signature nor a public key.
+        }
+        else if (_currentAlgorithm is JsonWebTokenAlgorithm.HS256 ||
             _currentAlgorithm is JsonWebTokenAlgorithm.HS384 ||
             _currentAlgorithm is JsonWebTokenAlgorithm.HS512)
         {
@@ -594,7 +598,13 @@ internal sealed class JsonWebTokenDecoderGuiTool
                 return;
             }
             _currentAlgorithm = tokenAlgorithm.Data.GetValueOrDefault();
-            if (tokenAlgorithm.Data is JsonWebTokenAlgorithm.HS256 ||
+            if (tokenAlgorithm.Data is JsonWebTokenAlgorithm.None)
+            {
+                // Unsigned tokens have neither a signature nor a public key to provide.
+                _signatureInput.Hide();
+                _publicKeyInput.Hide();
+            }
+            else if (tokenAlgorithm.Data is JsonWebTokenAlgorithm.HS256 ||
                 tokenAlgorithm.Data is JsonWebTokenAlgorithm.HS384 ||
                 tokenAlgorithm.Data is JsonWebTokenAlgorithm.HS512)
             {

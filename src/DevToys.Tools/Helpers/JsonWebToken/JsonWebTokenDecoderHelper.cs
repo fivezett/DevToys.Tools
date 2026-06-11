@@ -25,7 +25,8 @@ internal static class JsonWebTokenDecoderHelper
         {
             JsonWebTokenHandler handler = new();
             JsonWebToken jsonWebToken = handler.ReadJsonWebToken(token);
-            if (!Enum.TryParse(jsonWebToken.Alg, out JsonWebTokenAlgorithm jwtAlgorithm))
+            // Use a case-insensitive parse so the unsigned algorithm "none" maps to JsonWebTokenAlgorithm.None.
+            if (!Enum.TryParse(jsonWebToken.Alg, ignoreCase: true, out JsonWebTokenAlgorithm jwtAlgorithm))
             {
                 return new ResultInfo<JsonWebTokenAlgorithm?>(null, false);
             }
@@ -130,7 +131,7 @@ internal static class JsonWebTokenDecoderHelper
             ValidateAudience = decodeParameters.ValidateAudiences
         };
 
-        if (decodeParameters.ValidateIssuersSigningKey)
+        if (decodeParameters.ValidateIssuersSigningKey && tokenParameters.TokenAlgorithm != JsonWebTokenAlgorithm.None)
         {
             ResultInfo<SigningCredentials> signingCredentials = GetSigningCredentials(tokenParameters, false);
             if (!signingCredentials.HasSucceeded)
@@ -144,7 +145,8 @@ internal static class JsonWebTokenDecoderHelper
         }
         else
         {
-            // Create a custom signature validator that does nothing so it always passes in this mode
+            // Create a custom signature validator that does nothing so it always passes in this mode.
+            // Unsigned ("none") tokens have no signature to verify, so they always take this path.
             validationParameters.SignatureValidator = (token, _) => new JsonWebToken(token);
         }
 
@@ -177,6 +179,12 @@ internal static class JsonWebTokenDecoderHelper
             }
             tokenResult.Signature = tokenParameters.Signature;
             tokenResult.PublicKey = tokenParameters.PublicKey;
+
+            if (tokenParameters.TokenAlgorithm == JsonWebTokenAlgorithm.None)
+            {
+                // The token is unsigned ("alg": "none"); its signature cannot be verified.
+                return new ResultInfo<JsonWebTokenResult, ResultInfoSeverity>(tokenResult, JsonWebTokenEncoderDecoder.TokenNotValidated, ResultInfoSeverity.Warning);
+            }
 
             if (!decodeParameters.ValidateActors
                 && !decodeParameters.ValidateLifetime

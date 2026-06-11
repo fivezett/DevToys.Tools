@@ -115,6 +115,8 @@ internal static class JsonWebTokenEncoderDecoderHelper
     /// </summary>
     internal static ResultInfo<SigningCredentials> GetSigningCredentials(TokenParameters tokenParameters, bool forEncode) => tokenParameters.TokenAlgorithm switch
     {
+        // Unsigned token ("alg": "none"): there are no signing credentials.
+        JsonWebTokenAlgorithm.None => new ResultInfo<SigningCredentials>(null!, true),
         JsonWebTokenAlgorithm.HS256 or
         JsonWebTokenAlgorithm.HS384 or
         JsonWebTokenAlgorithm.HS512 => GetHmacShaSigningCredentials(tokenParameters.Signature, tokenParameters.IsSignatureInBase64Format, tokenParameters.TokenAlgorithm),

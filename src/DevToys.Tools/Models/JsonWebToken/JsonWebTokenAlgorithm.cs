@@ -16,5 +16,9 @@ internal enum JsonWebTokenAlgorithm
 
     PS256 = 9,
     PS384 = 10,
-    PS512 = 11
+    PS512 = 11,
+
+    // Unsigned token ("alg": "none"). Appended at the end to keep the existing
+    // numeric values stable, since this enum is persisted in user settings.
+    None = 12
 }

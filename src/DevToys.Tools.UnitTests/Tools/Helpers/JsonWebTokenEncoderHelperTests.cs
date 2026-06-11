@@ -135,6 +135,33 @@ public class JsonWebTokenEncoderHelperTests
         result.ErrorMessage.Should().Be(JsonWebTokenEncoderDecoder.InvalidExpiration);
     }
 
+    [Fact(DisplayName = "Encode Json Web Token with None algorithm should return an unsigned token")]
+    public async Task GenerateTokenWithNoneAlgorithmShouldReturnUnsignedToken()
+    {
+        string payloadContent = await GetToolFile("BasicPayload.json");
+
+        var encoderParameters = new EncoderParameters();
+        var tokenParameters = new TokenParameters
+        {
+            Payload = payloadContent,
+            TokenAlgorithm = JsonWebTokenAlgorithm.None
+        };
+
+        ResultInfo<JsonWebTokenResult, ResultInfoSeverity> result = JsonWebTokenEncoderHelper.GenerateToken(
+            encoderParameters,
+            tokenParameters,
+            new MockILogger());
+
+        result.ErrorMessage.Should().BeNull();
+        result.Severity.Should().Be(ResultInfoSeverity.Success);
+        result.Data.Should().NotBeNull();
+
+        // An unsigned token has three segments with an empty signature.
+        string[] segments = result.Data.Token.Split('.');
+        segments.Should().HaveCount(3);
+        segments[2].Should().BeEmpty();
+    }
+
     [Theory(DisplayName = "Encode JWT using Asymmetric Algorithms with Valid Payload and Parameters")]
     [MemberData(nameof(AsymmetricAlgorithms), MemberType = typeof(JsonWebTokenEncoderDecoderDataProvider))]
     internal async Task EncodeJWTAsymmetricValidPayloadValidParametersReturnsToken(JsonWebTokenAlgorithm algorithm)
